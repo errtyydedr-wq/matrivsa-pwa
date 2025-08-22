@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>MATRIVSA · Registro de Herramientas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- PWA -->
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Estilos -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+  <!-- Librerías -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root{
+      --brand:#1e3a8a; --brand-2:#2563eb; --soft:#f8fafc; --muted:#64748b; --radius:14px;
+    }
+    body{background:linear-gradient(180deg,#f3f6fb 0%, #eef2f7 100%); color:#0f172a;}
+    .appbar{background:#fff; border-bottom:1px solid #e5e7eb; position:sticky; top:0; z-index:1000;}
+    .brand{display:flex; align-items:center; gap:.75rem; font-weight:700; color:var(--brand); letter-spacing:.2px;}
+    .brand img{width:36px; height:36px; object-fit:contain; border-radius:6px; background:#fff;}
+    .hero{background:linear-gradient(90deg, rgba(30,58,138,.95), rgba(37,99,235,.85)), url('') center/cover no-repeat; color:#fff; border-radius:var(--radius); padding:1.25rem 1.5rem; box-shadow:0 10px 24px rgba(2,6,23,.06);}
+    .hero small{opacity:.9}
+    .card-slim{background:#fff; border:1px solid #e5e7eb; border-radius:var(--radius); box-shadow:0 6px 16px rgba(2,6,23,.05);}
+    .section-title{font-weight:700; color:#0f172a; display:flex; align-items:center; gap:.5rem; margin-bottom:1rem;}
+    .section-title i{color:var(--brand-2);}
+    .btn-brand{background:var(--brand-2); color:#fff;}
+    .btn-brand:hover{background:#1d4ed8; color:#fff;}
+    .toolbar .btn{border-radius:10px;}
+    .logo-box{width:120px;height:120px;border:1px dashed #cbd5e1;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--soft)}
+    .logo-box img{max-width:100%;max-height:100%;object-fit:contain}
+    .table> :not(caption)>*>*{vertical-align:middle;}
+    .table thead th{background:#f1f5f9; color:#0f172a; font-weight:700;}
+    .table tbody tr:hover{background:#f8fafc;}
+    .badge-soft{background:#eef2ff; color:#3730a3; font-weight:600;}
+    .search-input{padding-left:2.3rem;}
+    .search-icon{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#94a3b8;}
+    .stat{display:flex;align-items:center;gap:.5rem;color:#475569}
+    .stat strong{color:#0f172a;}
+    .footer-note{color:#64748b;font-size:.85rem}
+    @media (max-width: 992px){ .toolbar .btn{width:100%;} }
+    .scanner-active { background: #000; }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <div class="appbar py-2">
+    <div class="container-xxl d-flex align-items-center justify-content-between">
+      <div class="brand">
+        <img id="navLogo" alt="Logo MATRIVSA">
+        <span>MATRIVSA · Registro de Herramientas</span>
+      </div>
+      <div class="d-none d-md-flex align-items-center gap-2 toolbar">
+        <button class="btn btn-outline-secondary" onclick="exportarCSV()"><i class="fa-solid fa-file-csv me-2"></i>CSV</button>
+        <button class="btn btn-outline-primary" onclick="exportarXML()"><i class="fa-solid fa-code me-2"></i>XML</button>
+        <button class="btn btn-outline-primary" onclick="exportarXMLServicio()"><i class="fa-solid fa-tag me-2"></i>XML del servicio</button>
+        <button class="btn btn-brand" onclick="exportarPDF()"><i class="fa-solid fa-file-pdf me-2"></i>PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container-xxl my-4">
+
+    <!-- Hero -->
+    <div class="hero mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between">
+        <div>
+          <h4 class="mb-1">Registro maestro de equipos y herramientas</h4>
+          <small>Organiza, busca, exporta y genera reportes profesionales con firma.</small>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat"><i class="fa-regular fa-square-check"></i> <span>Total registros: <strong id="statTotal">0</strong></span></div>
+          <div class="stat"><i class="fa-solid fa-boxes-stacked"></i> <span>Cant. acumulada: <strong id="statSum">0</strong></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Encabezado + Logo -->
+    <div class="card-slim p-3 mb-4">
+      <div class="section-title"><i class="fa-regular fa-id-card"></i> Datos del reporte</div>
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-3">
+          <label class="form-label">Nombre</label>
+          <input id="repNombre" class="form-control" placeholder="Quien realiza">
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label">Empresa</label>
+          <input id="repEmpresa" class="form-control" value="MATRIVSA S.A. de C.V.">
+        </div>
+        <div class="col-lg-4">
+          <label class="form-label">Dirección</label>
+          <input id="repDireccion" class="form-control" placeholder="Dirección del trabajo">
+        </div>
+        <div class="col-lg-2">
+          <label class="form-label">Fecha</label>
+          <input id="repFecha" type="date" class="form-control">
+        </div>
+
+        <div class="col-lg-3">
+          <label class="form-label">Revisó</label>
+          <input id="repReviso" class="form-control" placeholder="Nombre de quien revisó">
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label">Autorizó</label>
+          <input id="repAutorizo" class="form-control" placeholder="Nombre de quien autorizó">
+        </div>
+
+        <div class="col-lg-6">
+          <label class="form-label">Nombre del servicio</label>
+          <input id="repServicio" class="form-control" placeholder="Ej. Parque Solar Terranova · Centro de Transformación P-18">
+          <div class="form-text">Se usará para nombrar archivos y para el XML “puro” del servicio.</div>
+        </div>
+
+        <div class="col-lg-6">
+          <label class="form-label">Observaciones / Notas</label>
+          <textarea id="repNotas" rows="2" class="form-control" placeholder="Notas generales del servicio o mantenimiento"></textarea>
+        </div>
+
+        <div class="col-lg-3">
+          <label class="form-label">Logo (PNG/JPG)</label>
+          <div class="logo-box mb-2"><img id="logoPreview" alt="Logo"></div>
+          <div class="d-grid d-md-flex gap-2">
+            <button class="btn btn-outline-info" onclick="document.getElementById('logoInput').click()"><i class="fa-regular fa-image me-2"></i>Cargar logo</button>
+            <button class="btn btn-outline-secondary" onclick="limpiarLogo()"><i class="fa-solid fa-ban me-2"></i>Quitar</button>
+          </div>
+          <input id="logoInput" type="file" accept="image/png,image/jpeg" hidden>
+          <div class="form-text">Se previsualiza y se incluye en el PDF.</div>
+        </div>
+
+        <div class="col-lg-9 text-end">
+          <div class="d-grid d-md-inline-flex gap-2">
+            <button class="btn btn-outline-success" onclick="guardarEncabezado()"><i class="fa-regular fa-floppy-disk me-2"></i>Guardar encabezado</button>
+            <button class="btn btn-outline-danger" onclick="limpiarEncabezado()"><i class="fa-solid fa-eraser me-2"></i>Limpiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nuevo registro -->
+    <div class="card-slim p-3 mb-4">
+      <div class="section-title"><i class="fa-solid fa-plus-circle"></i> Nuevo registro</div>
+      <form id="formulario" class="row g-3">
+        <div class="col-md-3"><label class="form-label">Nombre</label><input name="nombre" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Marca</label><input name="marca" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Modelo</label><input name="modelo" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Núm. de serie</label><input name="serie" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Color</label><input name="color" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Cantidad</label><input name="cantidad" type="number" min="1" step="1" value="1" class="form-control" required></div>
+        <div class="col-md-3 align-self-end">
+          <button class="btn btn-brand w-100"><i class="fa-solid fa-qrcode me-2"></i>Registrar y generar QR</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- QR & Scanner -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card-slim p-3 h-100">
+          <div class="section-title"><i class="fa-solid fa-qrcode"></i> Código QR generado</div>
+          <div id="qrcode" class="d-flex align-items-center justify-content-center" style="min-height:160px"></div>
+          <div class="text-center">
+            <button id="descargarQR" class="btn btn-outline-secondary d-none"><i class="fa-solid fa-download me-2"></i>Descargar QR</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card-slim p-3 h-100">
+          <div class="section-title"><i class="fa-solid fa-camera"></i> Escáner QR</div>
+          <div class="d-flex gap-2 mb-2">
+            <button class="btn btn-outline-success" onclick="iniciarEscaner()"><i class="fa-solid fa-play me-2"></i>Iniciar</button>
+            <button class="btn btn-outline-danger" onclick="detenerEscaner()"><i class="fa-solid fa-stop me-2"></i>Detener</button>
+          </div>
+          <div id="reader" style="width:320px;max-width:100%"></div>
+          <hr>
+          <label class="form-label">Registro manual desde QR (pega el JSON):</label>
+          <div class="input-group">
+            <input id="qrManual" class="form-control" placeholder='{"nombre":"...","marca":"..."}'>
+            <button class="btn btn-outline-primary" onclick="registrarDesdeQRManual()"><i class="fa-solid fa-upload me-2"></i>Registrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buscador + Acciones -->
+    <div class="card-slim p-3 mb-3">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-6 position-relative">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input id="busqueda" class="form-control search-input" placeholder="Buscar por cualquier campo...">
+        </div>
+        <div class="col-lg-6 text-lg-end">
+          <div class="d-grid d-md-inline-flex gap-2 toolbar">
+            <button class="btn btn-outline-secondary" onclick="exportarCSV()"><i class="fa-solid fa-file-csv me-2"></i>Exportar CSV</button>
+            <button class="btn btn-outline-primary" onclick="exportarXML()"><i class="fa-solid fa-code me-2"></i>Exportar XML</button>
+            <button class="btn btn-outline-primary" onclick="exportarXMLServicio()"><i class="fa-solid fa-tag me-2"></i>XML del servicio</button>
+            <button class="btn btn-outline-info" onclick="document.getElementById('inputCSV').click()"><i class="fa-solid fa-file-import me-2"></i>Cargar CSV</button>
+            <button class="btn btn-outline-info" onclick="document.getElementById('inputXML').click()"><i class="fa-solid fa-file-import me-2"></i>Cargar XML</button>
+            <div class="form-check d-inline-flex align-items-center ms-2">
+              <input class="form-check-input" type="checkbox" id="chkReemplazar">
+              <label class="form-check-label ms-1" for="chkReemplazar">Reemplazar lista al cargar</label>
+            </div>
+            <input id="inputCSV" type="file" accept=".csv,text/csv" hidden />
+            <input id="inputXML" type="file" accept=".xml" hidden />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card-slim p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" id="tabla">
+          <thead>
+            <tr>
+              <th style="width:28px" class="text-center">#</th>
+              <th data-sort="nombre" class="sortable">Nombre <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="serie" class="sortable">Serie <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="color" class="sortable">Color <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="marca" class="sortable">Marca <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="cantidad" class="sortable text-end">Cant. <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="modelo" class="sortable">Modelo <i class="fa-solid fa-sort ms-1"></i></th>
+              <th class="text-center" style="width:110px">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="p-2 px-3 d-flex justify-content-between align-items-center bg-light border-top">
+        <span class="footer-note">Consejo: haz clic en los encabezados para ordenar.</span>
+        <span class="badge rounded-pill text-bg-light">Mostrando <span id="statShown">0</span> de <span id="statAll">0</span></span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- scripts -->
+  <script>
+    /* ===== PWA: registra Service Worker ===== */
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(console.error);
+      });
+    }
+
+    /* ===== Estado y claves ===== */
+    let equipos = []; // cargará desde IndexedDB
+    const ENC_KEY = 'encabezado_info_v4';
+    const LOGO_KEY = 'encabezado_logo_dataurl';
+    let orden = { campo:'nombre', dir:'asc' };
+
+    /* ===== Utils ===== */
+    const $ = sel => document.querySelector(sel);
+    function descargarBlob(contenido,tipo,nombre){
+      const blob = new Blob([contenido], {type: tipo});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = nombre; a.click(); URL.revokeObjectURL(url);
+    }
+    function toInt(x){ const n = parseInt(x,10); return isNaN(n)?0:n; }
+    function slug(s){ return (s || 'servicio').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase(); }
+
+    // Escapado y pretty-print para XML (CORREGIDO)
+    function xmlEscape(s=''){
+      return String(s)
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&apos;');
+    }
+    function prettyXMLString(xml){
+      const lines = xml.replace(/>\s*</g,'>\n<').split('\n');
+      let pad = 0;
+      return lines.map(l=>{
+        const line = l.trim();
+        let indent = pad;
+        if(/^<\//.test(line)) indent = Math.max(pad-1,0);
+        const out = '  '.repeat(indent) + line;
+        if(/^<[^!?][^>]*[^\/]>$/.test(line) && !/^<.*<\/.*>$/.test(line)) pad++;
+        if(/^<\/.+>/.test(line)) pad = Math.max(pad-1,0);
+        return out;
+      }).join('\n');
+    }
+
+    /* ===== IndexedDB (persistencia robusta) ===== */
+    const DB_NAME = "matrivsa-db";
+    const DB_STORE = "equipos";
+    function idbOpen(){
+      return new Promise((ok,err)=>{
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = ()=>{ const db = r.result; if(!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE); };
+        r.onsuccess = ()=> ok(r.result);
+        r.onerror = ()=> err(r.error);
+      });
+    }
+    async function idbSet(key, value){
+      const db = await idbOpen();
+      return new Promise((ok,err)=>{
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(value, key);
+        tx.oncomplete = ()=> ok();
+        tx.onerror = ()=> err(tx.error);
+      });
+    }
+    async function idbGet(key){
+      const db = await idbOpen();
+      return new Promise((ok,err)=>{
+        const tx = db.transaction(DB_STORE, "readonly");
+        const req = tx.objectStore(DB_STORE).get(key);
+        req.onsuccess = ()=> ok(req.result);
+        req.onerror = ()=> err(req.error);
+      });
+    }
+    async function cargarEquiposDesdeIDB(){
+      equipos = (await idbGet("equipos")) || [];
+      equipos = equipos.map(e=>({...e, cantidad:Number(e.cantidad||1)}));
+      render();
+    }
+    function guardarEquipos(){ idbSet("equipos", equipos).catch(console.error); }
+
+    /* ===== Encabezado + Logo ===== */
+    function cargarEncabezado(){
+      const enc = JSON.parse(localStorage.getItem(ENC_KEY) || '{}');
+      for (const id of ['repNombre','repEmpresa','repDireccion','repFecha','repReviso','repAutorizo','repNotas','repServicio']){
+        if(enc[id]) document.getElementById(id).value = enc[id];
+      }
+      const dataURL = localStorage.getItem(LOGO_KEY) || '';
+      setLogoPreview(dataURL);
+      const navLogo = document.getElementById('navLogo');
+      if (dataURL) navLogo.src = dataURL; else navLogo.removeAttribute('src');
+    }
+    function guardarEncabezado(){
+      const enc = {};
+      for (const id of ['repNombre','repEmpresa','repDireccion','repFecha','repReviso','repAutorizo','repNotas','repServicio']){
+        enc[id] = (document.getElementById(id).value||'').trim();
+      }
+      localStorage.setItem(ENC_KEY, JSON.stringify(enc));
+    }
+    function limpiarEncabezado(){
+      for (const id of ['repNombre','repEmpresa','repDireccion','repFecha','repReviso','repAutorizo','repNotas','repServicio']){
+        document.getElementById(id).value = '';
+      }
+      document.getElementById('repEmpresa').value = 'MATRIVSA S.A. de C.V.';
+      localStorage.removeItem(ENC_KEY);
+      limpiarLogo();
+      guardarEncabezado();
+      render();
+    }
+    for (const id of ['repNombre','repEmpresa','repDireccion','repFecha','repReviso','repAutorizo','repNotas','repServicio']){
+      document.addEventListener('change', e => { if(e.target && e.target.id===id) guardarEncabezado(); });
+    }
+    document.getElementById('logoInput').addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      if(!/^image\/(png|jpeg)$/.test(f.type)) return alert('Selecciona una imagen PNG o JPG.');
+      const r = new FileReader();
+      r.onload = ()=>{ localStorage.setItem(LOGO_KEY, r.result); setLogoPreview(r.result); document.getElementById('navLogo').src = r.result; };
+      r.readAsDataURL(f);
+    });
+    function setLogoPreview(dataURL){
+      const img = document.getElementById('logoPreview');
+      if(dataURL){ img.src = dataURL; img.style.display='block'; }
+      else { img.removeAttribute('src'); img.style.display='none'; }
+    }
+    function limpiarLogo(){ localStorage.removeItem(LOGO_KEY); setLogoPreview(''); const navLogo = document.getElementById('navLogo'); navLogo.removeAttribute('src'); }
+
+    /* ===== Render ===== */
+    function render(){
+      const filtro = ($('#busqueda').value || '').toLowerCase().trim();
+      const filtrados = equipos.filter(e => Object.values(e).some(v => (v??'').toString().toLowerCase().includes(filtro)));
+      filtrados.sort((a,b)=>{
+        const A = (a[orden.campo]??'').toString().toLowerCase();
+        const B = (b[orden.campo]??'').toString().toLowerCase();
+        let cmp = 0;
+        if (orden.campo==='cantidad'){ cmp = (Number(a.cantidad)||0) - (Number(b.cantidad)||0); }
+        else { cmp = A.localeCompare(B, 'es', {numeric:true, sensitivity:'base'}); }
+        return orden.dir==='asc' ? cmp : -cmp;
+      });
+
+      document.getElementById('statTotal').textContent = equipos.length;
+      document.getElementById('statSum').textContent = equipos.reduce((s,e)=>s+toInt(e.cantidad),0);
+      document.getElementById('statShown').textContent = filtrados.length;
+      document.getElementById('statAll').textContent = equipos.length;
+
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+      filtrados.forEach((e,i)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="text-center">${i+1}</td>
+          <td>${e.nombre||''}</td>
+          <td><span class="badge badge-soft">${e.serie||''}</span></td>
+          <td>${e.color||''}</td>
+          <td>${e.marca||''}</td>
+          <td class="text-end">${e.cantidad??1}</td>
+          <td>${e.modelo||''}</td>
+          <td class="text-center">
+            <button class="btn btn-sm btn-outline-danger" title="Eliminar" onclick="eliminarEquipo(${equipos.indexOf(e)})">
+              <i class="fa-regular fa-trash-can"></i>
+            </button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', ()=>{
+      document.querySelectorAll('th.sortable').forEach(th=>{
+        th.style.cursor='pointer';
+        th.addEventListener('click', ()=>{
+          const campo = th.getAttribute('data-sort');
+          if (orden.campo===campo){ orden.dir = (orden.dir==='asc'?'desc':'asc'); }
+          else { orden.campo=campo; orden.dir='asc'; }
+          render();
+        });
+      });
+    });
+
+    /* ===== CRUD ===== */
+    function eliminarEquipo(idx){
+      if (!confirm('¿Eliminar este equipo?')) return;
+      equipos.splice(idx,1); guardarEquipos(); render();
+    }
+
+    document.getElementById('formulario').addEventListener('submit', e=>{
+      e.preventDefault();
+      const f = e.target;
+      const equipo = {
+        nombre: f.nombre.value.trim(),
+        marca: f.marca.value.trim(),
+        modelo: f.modelo.value.trim(),
+        serie:  f.serie.value.trim(),
+        color:  f.color.value.trim(),
+        cantidad: Math.max(1, Number(f.cantidad.value||1))
+      };
+      if(Object.values(equipo).some(v=>v==='' || v===null || v===undefined)){ return alert('Completa todos los campos.'); }
+      equipos.push(equipo); guardarEquipos(); render();
+
+      // QR generado
+      document.getElementById('qrcode').innerHTML='';
+      new QRCode(document.getElementById('qrcode'), {text: JSON.stringify(equipo), width:180, height:180});
+      const btn = document.getElementById('descargarQR'); btn.classList.remove('d-none');
+      btn.onclick = ()=>{
+        const img = document.querySelector('#qrcode img') || document.querySelector('#qrcode canvas');
+        const url = img?.src || img?.toDataURL?.('image/png'); if(!url) return alert('No se pudo descargar el QR.');
+        const a = document.createElement('a'); a.href=url; a.download='qr_equipo.png'; a.click();
+      };
+      f.reset(); f.cantidad.value=1;
+    });
+
+    /* ===== Búsqueda ===== */
+    document.getElementById('busqueda').addEventListener('input', render);
+
+    /* ===== QR Manual & Cámara ===== */
+    function registrarDesdeQRManual(){
+      const s = document.getElementById('qrManual').value.trim();
+      try{
+        const equipo = JSON.parse(s);
+        if (!equipo.nombre) return alert('JSON sin nombre.');
+        equipo.cantidad = Math.max(1, Number(equipo.cantidad||1));
+        equipos.push(equipo); guardarEquipos(); render();
+        alert('¡Equipo registrado desde QR manual!'); document.getElementById('qrManual').value='';
+      }catch{ alert('Formato inválido. Pega el JSON del QR.'); }
+    }
+
+    let scanner=null;
+    async function iniciarEscaner(){
+      if (scanner) return;
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+        alert('La cámara requiere HTTPS o localhost.');
+        return;
+      }
+      scanner = new Html5Qrcode('reader');
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 250 },
+          (decodedText) => {
+            try {
+              const eq = JSON.parse(decodedText);
+              eq.cantidad = Math.max(1, Number(eq.cantidad||1));
+              equipos.push(eq); guardarEquipos(); render();
+              alert("¡Equipo registrado desde cámara!");
+              detenerEscaner();
+            } catch { alert("QR inválido."); }
+          }
+        );
+        document.body.classList.add('scanner-active');
+      } catch (err) {
+        console.error("Error al iniciar cámara:", err);
+        alert("No se pudo iniciar la cámara. Revisa permisos y conexión HTTPS.");
+        scanner = null;
+      }
+    }
+    function detenerEscaner(){
+      if(scanner){
+        scanner.stop().then(()=>{
+          scanner.clear(); scanner=null;
+          document.body.classList.remove('scanner-active');
+        }).catch(()=>{
+          scanner=null;
+          document.body.classList.remove('scanner-active');
+        });
+      }
+    }
+
+    /* ===== CSV ===== */
+    function exportarCSV(){
+      if(!equipos.length) return alert('No hay equipos.');
+      const head = "Nombre,Serie,Color,Marca,Cantidad,Modelo";
+      const rows = equipos.map(e => [e.nombre,e.serie,e.color,e.marca,e.cantidad,e.modelo].map(v=>`"${(v??'')}"`).join(',')).join('\n');
+      const nombreServicio = (document.getElementById('repServicio').value || JSON.parse(localStorage.getItem(ENC_KEY)||'{}').repServicio || '').trim();
+      const fname = (nombreServicio ? slug(nombreServicio)+'_' : '') + 'herramientas.csv';
+      descargarBlob(head+'\n'+rows,'text/csv;charset=utf-8',fname);
+    }
+
+    document.getElementById('inputCSV').addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      if(!/\.csv$/i.test(f.name)) return alert('Archivo .csv inválido.');
+      const r=new FileReader();
+      r.onload=()=>{
+        try{
+          const texto = r.result.toString().replace(/\r/g,'\n').replace(/\n\n+/g,'\n');
+          const sep = (texto.split('\n')[0].includes(';')) ? ';' : ',';
+          const lineas = texto.split('\n').map(l=>l.trim()).filter(Boolean);
+          if(!lineas.length) throw new Error('CSV vacío.');
+          const headers = lineas[0].split(sep).map(h=>h.replace(/^"|"$/g,'').trim().toLowerCase());
+          const idx = { nombre: headers.indexOf('nombre'), serie: headers.indexOf('serie'), color: headers.indexOf('color'), marca: headers.indexOf('marca'), cantidad: headers.indexOf('cantidad'), modelo: headers.indexOf('modelo') };
+          if(Object.values(idx).some(v=>v===-1)) throw new Error('Encabezados requeridos: Nombre, Serie, Color, Marca, Cantidad, Modelo');
+          const nuevos = [];
+          for(let i=1;i<lineas.length;i++){
+            const cols = lineas[i].split(sep).map(v=>v.replace(/^"|"$/g,'').trim());
+            if(!cols[idx.nombre]) continue;
+            nuevos.push({ nombre: cols[idx.nombre]||'', serie: cols[idx.serie]||'', color: cols[idx.color]||'', marca: cols[idx.marca]||'', cantidad: Math.max(1, Number(cols[idx.cantidad]||'1')), modelo: cols[idx.modelo]||'' });
+          }
+          if(!nuevos.length) throw new Error('No se encontraron filas válidas.');
+          const reemplazar = document.getElementById('chkReemplazar').checked;
+          let add=0, dup=0;
+          if(reemplazar){ equipos = []; }
+          nuevos.forEach(eq=>{
+            const existe = equipos.some(e => e.nombre===eq.nombre && e.marca===eq.marca && e.modelo===eq.modelo && e.serie===eq.serie && e.color===eq.color && Number(e.cantidad)===Number(eq.cantidad));
+            if(!existe){ equipos.push(eq); add++; } else dup++;
+          });
+          guardarEquipos(); render();
+          alert(`CSV cargado.\nAgregados: ${add}\nDuplicados: ${dup}${reemplazar?'\n(MODO REEMPLAZAR ACTIVADO)':''}`);
+        }catch(err){ alert('Error: '+err.message); }
+        e.target.value='';
+      };
+      r.readAsText(f);
+    });
+
+    /* ===== XML (general) ===== */
+    function exportarXML(){
+      if(!equipos.length) return alert('No hay equipos.');
+
+      const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
+      let body = '<Herramientas>\n';
+      for(const e of equipos){
+        body += '  <Herramienta>\n';
+        body += `    <Nombre>${xmlEscape(e.nombre)}</Nombre>\n`;
+        body += `    <Marca>${xmlEscape(e.marca)}</Marca>\n`;
+        body += `    <Modelo>${xmlEscape(e.modelo)}</Modelo>\n`;
+        body += `    <Serie>${xmlEscape(e.serie)}</Serie>\n`;
+        body += `    <Color>${xmlEscape(e.color)}</Color>\n`;
+        body += `    <Cantidad>${xmlEscape(String(e.cantidad??1))}</Cantidad>\n`;
+        body += '  </Herramienta>\n';
+      }
+      body += '</Herramientas>\n';
+
+      const xml = header + prettyXMLString(body);
+      const nombreServicio = (document.getElementById('repServicio').value || JSON.parse(localStorage.getItem(ENC_KEY)||'{}').repServicio || '').trim();
+      const fname = (nombreServicio ? slug(nombreServicio)+'_' : '') + 'herramientas.xml';
+      descargarBlob(xml,'text/xml;charset=utf-8',fname);
+    }
+
+    /* ===== XML del servicio (CORREGIDO) ===== */
+    function exportarXMLServicio(){
+      if(!equipos.length) return alert('No hay equipos.');
+
+      const enc = JSON.parse(localStorage.getItem(ENC_KEY) || '{}');
+      const servicio = (document.getElementById('repServicio').value || enc.repServicio || '').trim();
+      if(!servicio) return alert('Escribe el "Nombre del servicio" antes de exportar.');
+
+      const fechaSel = (document.getElementById('repFecha').value || enc.repFecha || '');
+      const fecha = fechaSel ? new Date(fechaSel+'T00:00:00').toISOString().slice(0,10) : new Date().toISOString().slice(0,10);
+      const empresa = (document.getElementById('repEmpresa').value || enc.repEmpresa || 'MATRIVSA S.A. de C.V.');
+      const direccion = (document.getElementById('repDireccion').value || enc.repDireccion || '');
+      const reviso = (document.getElementById('repReviso').value || enc.repReviso || '');
+      const autorizo = (document.getElementById('repAutorizo').value || enc.repAutorizo || '');
+
+      const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
+      let body = `<Servicio nombre="${xmlEscape(servicio)}" fecha="${xmlEscape(fecha)}">\n`;
+      body += '  <Meta>\n';
+      body += `    <Empresa>${xmlEscape(empresa)}</Empresa>\n`;
+      body += `    <Direccion>${xmlEscape(direccion)}</Direccion>\n`;
+      body += `    <Reviso>${xmlEscape(reviso)}</Reviso>\n`;
+      body += `    <Autorizo>${xmlEscape(autorizo)}</Autorizo>\n`;
+      body += '  </Meta>\n';
+      body += '  <Herramientas>\n';
+      for(const e of equipos){
+        body += '    <Herramienta>\n';
+        body += `      <Nombre>${xmlEscape(e.nombre)}</Nombre>\n`;
+        body += `      <Marca>${xmlEscape(e.marca)}</Marca>\n`;
+        body += `      <Modelo>${xmlEscape(e.modelo)}</Modelo>\n`;
+        body += `      <Serie>${xmlEscape(e.serie)}</Serie>\n`;
+        body += `      <Color>${xmlEscape(e.color)}</Color>\n`;
+        body += `      <Cantidad>${xmlEscape(String(e.cantidad??1))}</Cantidad>\n`;
+        body += '    </Herramienta>\n';
+      }
+      body += '  </Herramientas>\n';
+      body += '</Servicio>\n';
+
+      const xml = header + prettyXMLString(body);
+      const fname = slug(servicio) + '_servicio.xml';
+      descargarBlob(xml,'text/xml;charset=utf-8',fname);
+    }
+
+    /* ===== Importar XML (general o de servicio) ===== */
+    document.getElementById('inputXML').addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      if(!/\.xml$/i.test(f.name)) return alert('Archivo .xml inválido.');
+      const r=new FileReader();
+      r.onload=()=>{
+        try{
+          const xml = new DOMParser().parseFromString(r.result,'application/xml');
+          if(xml.querySelector('parsererror')) throw new Error('XML mal formado.');
+          let list = [];
+
+          // general: <Herramientas><Herramienta>...</Herramienta></Herramientas>
+          const general = xml.getElementsByTagName('Herramienta');
+          if(general && general.length){
+            list = [...general].map(n=>({
+              nombre: n.querySelector('Nombre')?.textContent?.trim()||'',
+              marca:  n.querySelector('Marca')?.textContent?.trim()||'',
+              modelo: n.querySelector('Modelo')?.textContent?.trim()||'',
+              serie:  n.querySelector('Serie')?.textContent?.trim()||'',
+              color:  n.querySelector('Color')?.textContent?.trim()||'',
+              cantidad: Math.max(1, Number(n.querySelector('Cantidad')?.textContent?.trim()||'1'))
+            })).filter(x=>x.nombre);
+          }
+          // del servicio: <Servicio nombre="..."><Herramientas>...</Herramientas></Servicio>
+          const servicioNode = xml.querySelector('Servicio');
+          if(servicioNode && servicioNode.querySelectorAll('Herramienta').length){
+            const nombreServicio = servicioNode.getAttribute('nombre') || '';
+            if(nombreServicio){ document.getElementById('repServicio').value = nombreServicio; guardarEncabezado(); }
+            const hs = [...servicioNode.querySelectorAll('Herramienta')].map(n=>({
+              nombre: n.querySelector('Nombre')?.textContent?.trim()||'',
+              marca:  n.querySelector('Marca')?.textContent?.trim()||'',
+              modelo: n.querySelector('Modelo')?.textContent?.trim()||'',
+              serie:  n.querySelector('Serie')?.textContent?.trim()||'',
+              color:  n.querySelector('Color')?.textContent?.trim()||'',
+              cantidad: Math.max(1, Number(n.querySelector('Cantidad')?.textContent?.trim()||'1'))
+            })).filter(x=>x.nombre);
+            if(hs.length){ list = hs; }
+          }
+
+          if(!list.length) throw new Error('No se encontraron herramientas en el XML.');
+
+          const reemplazar = document.getElementById('chkReemplazar').checked;
+          let add=0, dup=0;
+          if(reemplazar){ equipos = []; }
+          list.forEach(eq=>{
+            const existe = equipos.some(e => e.nombre===eq.nombre && e.marca===eq.marca && e.modelo===eq.modelo && e.serie===eq.serie && e.color===eq.color && Number(e.cantidad)===Number(eq.cantidad));
+            if(!existe){ equipos.push(eq); add++; } else dup++;
+          });
+          guardarEquipos(); render();
+          alert(`XML cargado.\nAgregados: ${add}\nDuplicados: ${dup}${reemplazar?'\n(MODO REEMPLAZAR ACTIVADO)':''}`);
+        }catch(err){ alert('Error: '+err.message); }
+        e.target.value='';
+      };
+      r.readAsText(f);
+    });
+
+    /* ===== PDF ===== */
+    function exportarPDF(){
+      if(!equipos.length) return alert('No hay equipos registrados.');
+
+      const datos = [...equipos].sort((a,b)=>{
+        const A = (a[orden.campo]??'').toString().toLowerCase();
+        const B = (b[orden.campo]??'').toString().toLowerCase();
+        let cmp = (orden.campo==='cantidad') ? (Number(a.cantidad)-Number(b.cantidad)) : A.localeCompare(B,'es',{numeric:true});
+        return orden.dir==='asc' ? cmp : -cmp;
+      });
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'letter' });
+
+      const logoData = localStorage.getItem(LOGO_KEY);
+      if (logoData){ try{ doc.addImage(logoData, 14, 8, 24, 24); }catch{} }
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(16);
+      doc.text('REGISTRO DE HERRAMIENTAS', 139.7, 14, { align:'center' });
+
+      const enc = JSON.parse(localStorage.getItem(ENC_KEY) || '{}');
+      const nombre = (document.getElementById('repNombre').value || enc.repNombre || '').trim();
+      const empresa = (document.getElementById('repEmpresa').value || enc.repEmpresa || 'MATRIVSA S.A. de C.V.').trim();
+      const direccion = (document.getElementById('repDireccion').value || enc.repDireccion || '').trim();
+      const fechaSel = (document.getElementById('repFecha').value || enc.repFecha || '');
+      const reviso = (document.getElementById('repReviso').value || enc.repReviso || '').trim();
+      const autorizo = (document.getElementById('repAutorizo').value || enc.repAutorizo || '').trim();
+      const notas = (document.getElementById('repNotas').value || enc.repNotas || '').trim();
+      const servicio = (document.getElementById('repServicio').value || enc.repServicio || '').trim();
+      const fecha = fechaSel ? new Date(fechaSel+'T00:00:00').toLocaleDateString('es-ES') : new Date().toLocaleDateString('es-ES');
+
+      const leftX = logoData ? 42 : 14;
+      doc.setFont('helvetica','normal'); doc.setFontSize(10);
+      doc.text(`Nombre: ${nombre || '____________________'}`, leftX, 16);
+      doc.text(`Empresa: ${empresa || '____________________'}`, leftX, 22);
+      doc.text(`Dirección: ${direccion || '____________________'}`, leftX, 28);
+      if (servicio) doc.text(`Servicio: ${servicio}`, 270-14, 22, { align:'right' });
+      doc.text(`Fecha: ${fecha}`, 270-14, 16, { align:'right' });
+
+      const head = [['NOMBRE','SERIE','COLOR','MARCA','CANTIDAD','MODELO']];
+      const body = datos.map(e => [e.nombre??'', e.serie??'', e.color??'', e.marca??'', String(e.cantidad??1), e.modelo??'']);
+      doc.autoTable({
+        head, body,
+        startY: 36,
+        styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, overflow: 'linebreak' },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255, halign: 'center' },
+        columnStyles: { 0: { cellWidth: 70 }, 1: { cellWidth: 50 }, 2: { cellWidth: 30 }, 3: { cellWidth: 40 }, 4: { cellWidth: 25, halign:'right' }, 5: { cellWidth: 50 } },
+        margin: { left:14, right:14 },
+        didDrawPage: () => {
+          const pg = doc.internal.getNumberOfPages();
+          const w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
+          doc.setFont('helvetica','normal'); doc.setFontSize(8);
+          doc.text('MATRIVSA S.A. de C.V. · Departamento de Servicio', w/2, h-10, { align:'center' });
+          doc.text(`Página ${pg}`, 14, h-10);
+        }
+      });
+
+      let y = doc.lastAutoTable.finalY || 36;
+      const pageH = doc.internal.pageSize.getHeight();
+      if (y + 70 > pageH - 14){ doc.addPage(); y = 20; }
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(11);
+      doc.text('Observaciones / Notas', 14, y + 10);
+      doc.setDrawColor(180);
+      doc.rect(14, y + 12, doc.internal.pageSize.getWidth()-28, 24);
+      if (notas){
+        doc.setFont('helvetica','normal'); doc.setFontSize(9);
+        doc.text(doc.splitTextToSize(notas, doc.internal.pageSize.getWidth()-32), 16, y + 17);
+      }
+
+      const total = equipos.length;
+      const sum = equipos.reduce((s,e)=>s+(Number(e.cantidad)||0),0);
+      doc.setFont('helvetica','bold'); doc.setFontSize(10);
+      doc.text(`Total de registros: ${total}`, 14, y + 44);
+      doc.text(`Cantidad acumulada: ${sum}`, 80, y + 44);
+
+      const colW = (doc.internal.pageSize.getWidth()-28)/4;
+      const baseY = y + 60;
+      function firma(x, titulo, nombreFirma){
+        doc.setFont('helvetica','normal'); doc.setFontSize(9);
+        doc.text(titulo, x, baseY);
+        doc.line(x, baseY + 18, x + colW - 8, baseY + 18);
+        doc.setFont('helvetica','bold'); if (nombreFirma) doc.text(nombreFirma, x + 2, baseY + 15);
+      }
+      firma(14,            'Entregó', nombre);
+      firma(14 + colW,     'Recibió', empresa);
+      firma(14 + colW*2,   'Revisó',  reviso);
+      firma(14 + colW*3,   'Autorizó', autorizo);
+
+      const nombreServicio = servicio ? slug(servicio)+'_' : '';
+      doc.save(`${nombreServicio}registro_herramientas.pdf`);
+    }
+
+    /* ===== Inicio ===== */
+    cargarEncabezado();
+    cargarEquiposDesdeIDB();
+    render();
+  </script>
+</body>
+</html>
